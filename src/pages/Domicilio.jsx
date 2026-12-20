@@ -19,7 +19,7 @@ import logo from '../assets/logo.png';
 export default function Domicilio() {
   const [productos, setProductos] = useState([]);
   const [categorias, setCategorias] = useState([]);
-  const [config, setConfig] = useState({ whatsapp: '5350000000', tasa_usd: 1 });
+  const [config, setConfig] = useState({ whatsapp: '5350000000', tasa_usd: 1, precio_domicilio: 0 });
   const [loading, setLoading] = useState(true);
   const [enviandoPedido, setEnviandoPedido] = useState(false);
 
@@ -56,7 +56,13 @@ export default function Domicilio() {
 
       if (prodRes.data) setProductos(prodRes.data);
       if (catRes.data) setCategorias(catRes.data);
-      if (confRes.data) setConfig(confRes.data);
+      if (confRes.data) {
+        setConfig({
+          whatsapp: confRes.data.whatsapp ?? '5350000000',
+          tasa_usd: confRes.data.tasa_usd ?? 1,
+          precio_domicilio: confRes.data.precio_domicilio ?? 0,
+        });
+      }
     } catch (err) {
       console.error('Error cargando CaféAfro:', err);
     } finally {
@@ -117,6 +123,8 @@ export default function Domicilio() {
     (acc, item) => acc + Number(item.precio) * item.cantidad,
     0
   );
+  const costoEnvio = Number(config.precio_domicilio) || 0;
+  const totalFinal = totalBase + costoEnvio;
 
   const enviarPorWhatsApp = async (e) => {
     e.preventDefault();
@@ -132,13 +140,13 @@ export default function Domicilio() {
         subtotal: Number(item.precio) * item.cantidad,
       }));
 
-      // 1. Registrar pedido en Supabase
+      // 1. Registrar pedido en Supabase con el total final (incluyendo domicilio)
       await supabase.from('afro_pedidos').insert({
         cliente_nombre: nombreCliente.trim() || 'No especificado',
         cliente_direccion: direccion.trim() || 'No especificada',
         notas: notas.trim() || null,
         items: itemsParaGuardar,
-        total: totalBase,
+        total: totalFinal,
         moneda,
         estado: 'pendiente',
       });
@@ -158,7 +166,9 @@ export default function Domicilio() {
         ``,
         lineasProductos,
         ``,
-        `*Total:* ${formatearPrecio(totalBase)}`,
+        `*Subtotal productos:* ${formatearPrecio(totalBase)}`,
+        `*Costo domicilio:* ${formatearPrecio(costoEnvio)}`,
+        `*Total a Pagar:* ${formatearPrecio(totalFinal)}`,
         `*Cliente:* ${nombreCliente.trim() || 'No especificado'}`,
         `*Dirección:* ${direccion.trim() || 'No especificada'}`,
         notas.trim() ? `*Notas:* ${notas.trim()}` : '',
@@ -482,9 +492,9 @@ export default function Domicilio() {
             {carrito.length > 0 && (
               <form
                 onSubmit={enviarPorWhatsApp}
-                className="border-t border-[#e0d2c1] bg-white p-5 shadow-lg"
+                className="border-t border-[#e0d2c1] bg-white p-5 shadow-lg space-y-4"
               >
-                <div className="mb-4 space-y-2.5">
+                <div className="space-y-2.5">
                   <h4 className="text-xs font-black text-[#120906] uppercase tracking-wider">Datos para el domicilio</h4>
                   <input
                     type="text"
@@ -511,9 +521,19 @@ export default function Domicilio() {
                   />
                 </div>
 
-                <div className="mb-4 flex items-center justify-between text-base font-black text-[#1a0f0a] border-t border-[#f0e6da] pt-3">
-                  <span>Total a pagar:</span>
-                  <span className="text-[#8a511a] text-lg">{formatearPrecio(totalBase)}</span>
+                <div className="space-y-1.5 border-t border-[#f0e6da] pt-3 text-sm">
+                  <div className="flex items-center justify-between text-[#5c4033]">
+                    <span>Subtotal productos:</span>
+                    <span className="font-bold">{formatearPrecio(totalBase)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#5c4033]">
+                    <span>Costo de domicilio:</span>
+                    <span className="font-bold">{formatearPrecio(costoEnvio)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-base font-black text-[#1a0f0a] pt-2 border-t border-[#f0e6da]">
+                    <span>Total a pagar:</span>
+                    <span className="text-[#8a511a] text-lg">{formatearPrecio(totalFinal)}</span>
+                  </div>
                 </div>
 
                 <button

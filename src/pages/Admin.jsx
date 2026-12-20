@@ -50,7 +50,7 @@ export default function Admin() {
   const [productos, setProductos] = useState([]);
   const [pedidos, setPedidos] = useState([]);
   const [categorias, setCategorias] = useState([]);
-  const [config, setConfig] = useState({ whatsapp: '5350000000', tasa_usd: 1 });
+  const [config, setConfig] = useState({ whatsapp: '5350000000', tasa_usd: 1, precio_domicilio: 0 });
   const [loadingData, setLoadingData] = useState(false);
   const [aviso, setAviso] = useState('');
 
@@ -122,6 +122,7 @@ export default function Admin() {
         setConfig({
           whatsapp: confRes.data.whatsapp ?? '5350000000',
           tasa_usd: confRes.data.tasa_usd ?? 1,
+          precio_domicilio: confRes.data.precio_domicilio ?? 0,
         });
       }
     } catch (err) {
@@ -372,6 +373,7 @@ export default function Admin() {
         id: 1,
         whatsapp: config.whatsapp.replace(/\D/g, ''),
         tasa_usd: Number(config.tasa_usd) || 1,
+        precio_domicilio: Number(config.precio_domicilio) || 0,
       });
 
     if (!error) {
@@ -1030,6 +1032,22 @@ export default function Admin() {
                   value={config.tasa_usd}
                   onChange={(e) =>
                     setConfig((c) => ({ ...c, tasa_usd: e.target.value }))
+                  }
+                  className="w-full rounded-xl border border-[#dcccb8] px-3.5 py-2.5 text-sm outline-none focus:border-[#d4af37]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#4d3324]">
+                  Precio del Domicilio (CUP)
+                </label>
+                <input
+                  type="number"
+                  step="1"
+                  required
+                  value={config.precio_domicilio}
+                  onChange={(e) =>
+                    setConfig((c) => ({ ...c, precio_domicilio: e.target.value }))
                   }
                   className="w-full rounded-xl border border-[#dcccb8] px-3.5 py-2.5 text-sm outline-none focus:border-[#d4af37]"
                 />
