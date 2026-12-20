@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Allow: /menu
+Disallow: /admin
+
+Sitemap: https://tu-dominio.vercel.app/sitemap.xml
