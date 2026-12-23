@@ -109,44 +109,44 @@ export default function MenuQR() {
     <div className="min-h-screen bg-[#f6efe6] text-[#1a0f0a]">
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-[#3f271b] bg-[#120906] text-[#f6efe6] shadow-xl">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <div className="h-11 w-11 overflow-hidden rounded-full border-2 border-[#d4af37] bg-[#1a0f0a] shadow-md flex items-center justify-center">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-3 py-2.5 sm:px-4 sm:py-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="h-9 w-9 sm:h-11 sm:w-11 overflow-hidden rounded-full border-2 border-[#d4af37] bg-[#1a0f0a] shadow-md flex items-center justify-center shrink-0">
               <img src={logo} alt="CaféAfro Logo" className="h-full w-full object-cover" />
             </div>
             <div>
-              <h1 className="text-lg font-black tracking-wider text-white flex items-center gap-1.5">
+              <h1 className="text-base sm:text-lg font-black tracking-wider text-white flex items-center gap-1.5">
                 Café<span className="text-[#d4af37]">Afro</span>
               </h1>
-              <p className="flex items-center gap-1 text-[11px] text-[#e5c558]">
+              <p className="flex items-center gap-1 text-[10px] sm:text-[11px] text-[#e5c558]">
                 <Sparkles className="h-3 w-3 text-[#d4af37]" />
                 Menú del día · Mesa QR
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             <button
               onClick={() => setMoneda(moneda === 'CUP' ? 'USD' : 'CUP')}
-              className="rounded-xl border border-[#d4af37]/60 bg-[#24130c] px-3 py-1.5 text-xs font-bold text-[#f6efe6] transition hover:bg-[#341b12]"
+              className="rounded-xl border border-[#d4af37]/60 bg-[#24130c] px-2 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-bold text-[#f6efe6] transition hover:bg-[#341b12]"
             >
               {moneda}
             </button>
 
             <Link
               to="/"
-              className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#c98a4b] px-3.5 py-1.5 text-xs font-bold text-[#120906] shadow transition hover:brightness-110"
+              className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#c98a4b] px-2.5 py-1 sm:px-3.5 sm:py-1.5 text-xs font-bold text-[#120906] shadow transition hover:brightness-110"
             >
               <Truck className="h-3.5 w-3.5" />
-              Pedir domicilio
+              <span className="hidden sm:inline">Pedir domicilio</span>
             </Link>
 
             <Link
               to="/admin"
-              className="flex items-center gap-1.5 rounded-xl bg-[#24130c] border border-[#3f271b] px-3.5 py-1.5 text-xs font-semibold text-[#f6efe6] transition hover:bg-[#341b12]"
+              className="flex items-center gap-1 rounded-xl bg-[#24130c] border border-[#3f271b] p-1.5 sm:px-3 sm:py-1.5 text-xs font-semibold text-[#f6efe6] transition hover:bg-[#341b12]"
               title="Panel de Administración"
             >
-              <Settings className="h-4 w-4 text-[#d4af37]" />
+              <Settings className="h-3.5 w-3.5 text-[#d4af37]" />
             </Link>
           </div>
         </div>
