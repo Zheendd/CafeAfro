@@ -19,7 +19,23 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import {
+  obtenerProductos,
+  obtenerCategorias,
+  obtenerConfiguracion,
+  obtenerPedidos,
+  crearProducto,
+  actualizarProducto,
+  toggleCampoProducto,
+  eliminarProducto as eliminarProductoNeon,
+  crearCategoria as crearCategoriaNeon,
+  eliminarCategoria as eliminarCategoriaNeon,
+  guardarConfiguracion as guardarConfiguracionNeon,
+  actualizarEstadoPedido,
+  eliminarPedido as eliminarPedidoNeon,
+  verificarPasswordAdmin,
+} from '../lib/neon';
+import { subirImagenACloudinary } from '../lib/cloudinary';
 import logo from '../assets/logo.png';
 
 const PRODUCTO_VACIO = {
@@ -71,18 +87,11 @@ export default function Admin() {
     typeof window !== 'undefined' ? `${window.location.origin}/menu` : '/menu';
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSesion(data.session ?? null);
-      setAuthLoading(false);
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setSesion(session ?? null);
-      }
-    );
-
-    return () => listener.subscription.unsubscribe();
+    const auth = localStorage.getItem('cafeafro_admin_auth');
+    if (auth === 'true') {
+      setSesion({ user: { email: 'admin@cafeafro.com' } });
+    }
+    setAuthLoading(false);
   }, []);
 
   useEffect(() => {
@@ -100,33 +109,25 @@ export default function Admin() {
     setLoadingData(true);
     try {
       const [prodRes, catRes, confRes, pedRes] = await Promise.all([
-        supabase
-          .from('afro_productos')
-          .select('*')
-          .order('created_at', { ascending: false }),
-        supabase
-          .from('afro_categorias')
-          .select('*')
-          .order('orden', { ascending: true }),
-        supabase.from('afro_configuracion').select('*').eq('id', 1).single(),
-        supabase
-          .from('afro_pedidos')
-          .select('*')
-          .order('created_at', { ascending: false }),
+        obtenerProductos(),
+        obtenerCategorias(),
+        obtenerConfiguracion(),
+        obtenerPedidos(),
       ]);
 
-      if (prodRes.data) setProductos(prodRes.data);
-      if (catRes.data) setCategorias(catRes.data);
-      if (pedRes.data) setPedidos(pedRes.data);
-      if (confRes.data) {
+      if (prodRes) setProductos(prodRes);
+      if (catRes) setCategorias(catRes);
+      if (pedRes) setPedidos(pedRes);
+      if (confRes) {
         setConfig({
-          whatsapp: confRes.data.whatsapp ?? '5350000000',
-          tasa_usd: confRes.data.tasa_usd ?? 1,
-          precio_domicilio: confRes.data.precio_domicilio ?? 0,
+          whatsapp: confRes.whatsapp ?? '5350000000',
+          tasa_usd: confRes.tasa_usd ?? 1,
+          precio_domicilio: confRes.precio_domicilio ?? 0,
         });
       }
     } catch (err) {
       console.error('Error cargando panel admin:', err);
+      mostrarAviso('Error cargando datos de Neon.');
     } finally {
       setLoadingData(false);
     }
@@ -135,17 +136,18 @@ export default function Admin() {
   async function iniciarSesion(e) {
     e.preventDefault();
     setAuthError('');
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    if (error) {
-      setAuthError('Credenciales inválidas o usuario sin acceso.');
+    const valido = await verificarPasswordAdmin(password);
+    if (valido) {
+      localStorage.setItem('cafeafro_admin_auth', 'true');
+      setSesion({ user: { email: email.trim() || 'admin@cafeafro.com' } });
+    } else {
+      setAuthError('Contraseña de administración incorrecta.');
     }
   }
 
   async function cerrarSesion() {
-    await supabase.auth.signOut();
+    localStorage.removeItem('cafeafro_admin_auth');
+    setSesion(null);
   }
 
   async function toggleSwitch(producto, campo) {
@@ -155,20 +157,16 @@ export default function Admin() {
       prev.map((p) => (p.id === producto.id ? { ...p, [campo]: nuevoValor } : p))
     );
 
-    const { error } = await supabase
-      .from('afro_productos')
-      .update({ [campo]: nuevoValor })
-      .eq('id', producto.id);
-
-    if (error) {
+    try {
+      await toggleCampoProducto(producto.id, campo, nuevoValor);
+      mostrarAviso('Disponibilidad actualizada.');
+    } catch (err) {
       setProductos((prev) =>
         prev.map((p) =>
           p.id === producto.id ? { ...p, [campo]: !nuevoValor } : p
         )
       );
       mostrarAviso('Error al actualizar el interruptor.');
-    } else {
-      mostrarAviso('Disponibilidad actualizada.');
     }
   }
 
@@ -199,26 +197,12 @@ export default function Admin() {
 
     setSubiendoFoto(true);
     try {
-      const ext = archivo.name.split('.').pop() || 'jpg';
-      const ruta = `items/${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2, 8)}.${ext}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('afro_productos')
-        .upload(ruta, archivo, { upsert: false });
-
-      if (uploadError) throw uploadError;
-
-      const { data } = supabase.storage
-        .from('afro_productos')
-        .getPublicUrl(ruta);
-
-      setFormProd((prev) => ({ ...prev, imagen_url: data.publicUrl }));
-      mostrarAviso('Foto subida correctamente.');
+      const secureUrl = await subirImagenACloudinary(archivo);
+      setFormProd((prev) => ({ ...prev, imagen_url: secureUrl }));
+      mostrarAviso('Foto comprimida y subida correctamente a Cloudinary.');
     } catch (err) {
       console.error('Error subiendo imagen:', err);
-      mostrarAviso('No se pudo subir la imagen.');
+      mostrarAviso('No se pudo subir la imagen a Cloudinary.');
     } finally {
       setSubiendoFoto(false);
     }
@@ -259,24 +243,13 @@ export default function Admin() {
 
     try {
       if (editandoId) {
-        const { data, error } = await supabase
-          .from('afro_productos')
-          .update(payload)
-          .eq('id', editandoId)
-          .select()
-          .single();
-        if (error) throw error;
+        const data = await actualizarProducto(editandoId, payload);
         setProductos((prev) =>
           prev.map((p) => (p.id === editandoId ? data : p))
         );
         mostrarAviso('Producto actualizado.');
       } else {
-        const { data, error } = await supabase
-          .from('afro_productos')
-          .insert(payload)
-          .select()
-          .single();
-        if (error) throw error;
+        const data = await crearProducto(payload);
         setProductos((prev) => [data, ...prev]);
         mostrarAviso('Producto creado.');
       }
@@ -293,13 +266,12 @@ export default function Admin() {
 
   async function eliminarProducto(id) {
     if (!window.confirm('¿Eliminar este producto de CaféAfro?')) return;
-    const { error } = await supabase
-      .from('afro_productos')
-      .delete()
-      .eq('id', id);
-    if (!error) {
+    try {
+      await eliminarProductoNeon(id);
       setProductos((prev) => prev.filter((p) => p.id !== id));
       mostrarAviso('Producto eliminado.');
+    } catch (err) {
+      mostrarAviso('Error al eliminar producto.');
     }
   }
 
@@ -307,78 +279,65 @@ export default function Admin() {
     setPedidos((prev) =>
       prev.map((p) => (p.id === pedidoId ? { ...p, estado: nuevoEstado } : p))
     );
-    const { error } = await supabase
-      .from('afro_pedidos')
-      .update({ estado: nuevoEstado })
-      .eq('id', pedidoId);
-    if (error) {
+    try {
+      await actualizarEstadoPedido(pedidoId, nuevoEstado);
+      mostrarAviso('Estado del pedido actualizado.');
+    } catch (err) {
       mostrarAviso('Error actualizando estado del pedido.');
       cargarTodo();
-    } else {
-      mostrarAviso('Estado del pedido actualizado.');
     }
   }
 
   async function eliminarPedido(pedidoId) {
     if (!window.confirm('¿Eliminar este registro de pedido?')) return;
-    const { error } = await supabase
-      .from('afro_pedidos')
-      .delete()
-      .eq('id', pedidoId);
-    if (!error) {
+    try {
+      await eliminarPedidoNeon(pedidoId);
       setPedidos((prev) => prev.filter((p) => p.id !== pedidoId));
       mostrarAviso('Pedido eliminado.');
+    } catch (err) {
+      mostrarAviso('Error al eliminar pedido.');
     }
   }
 
   async function crearCategoria(e) {
     e.preventDefault();
     if (!nuevaCatNombre.trim()) return;
-    const { data, error } = await supabase
-      .from('afro_categorias')
-      .insert({
+    try {
+      const data = await crearCategoriaNeon({
         nombre: nuevaCatNombre.trim(),
         orden: Number(nuevaCatOrden) || 0,
-      })
-      .select()
-      .single();
+      });
 
-    if (!error && data) {
-      setCategorias((prev) =>
-        [...prev, data].sort((a, b) => a.orden - b.orden)
-      );
-      setNuevaCatNombre('');
-      setNuevaCatOrden(0);
-      mostrarAviso('Categoría añadida.');
+      if (data) {
+        setCategorias((prev) =>
+          [...prev, data].sort((a, b) => a.orden - b.orden)
+        );
+        setNuevaCatNombre('');
+        setNuevaCatOrden(0);
+        mostrarAviso('Categoría añadida.');
+      }
+    } catch (err) {
+      mostrarAviso('Error al añadir categoría.');
     }
   }
 
   async function eliminarCategoria(id) {
     if (!window.confirm('¿Eliminar esta categoría?')) return;
-    const { error } = await supabase
-      .from('afro_categorias')
-      .delete()
-      .eq('id', id);
-    if (!error) {
+    try {
+      await eliminarCategoriaNeon(id);
       setCategorias((prev) => prev.filter((c) => c.id !== id));
       mostrarAviso('Categoría eliminada.');
+    } catch (err) {
+      mostrarAviso('Error al eliminar categoría.');
     }
   }
 
   async function guardarConfig(e) {
     e.preventDefault();
-    const { error } = await supabase
-      .from('afro_configuracion')
-      .upsert({
-        id: 1,
-        whatsapp: config.whatsapp.replace(/\D/g, ''),
-        tasa_usd: Number(config.tasa_usd) || 1,
-        precio_domicilio: Number(config.precio_domicilio) || 0,
-      });
-
-    if (!error) {
+    try {
+      await guardarConfiguracionNeon(config);
       mostrarAviso('Configuración guardada.');
-    } else {
+    } catch (err) {
       mostrarAviso('Error al guardar configuración.');
     }
   }

@@ -8,7 +8,11 @@ import {
   Truck,
   Settings,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import {
+  obtenerProductosMenu,
+  obtenerCategorias,
+  obtenerConfiguracion,
+} from '../lib/neon';
 import logo from '../assets/logo.png';
 
 export default function MenuQR() {
@@ -28,22 +32,15 @@ export default function MenuQR() {
   async function cargarMenu() {
     setLoading(true);
     try {
-      const [prodRes, catRes, confRes] = await Promise.all([
-        supabase
-          .from('afro_productos')
-          .select('*')
-          .eq('activo_hoy', true)
-          .order('nombre', { ascending: true }),
-        supabase
-          .from('afro_categorias')
-          .select('*')
-          .order('orden', { ascending: true }),
-        supabase.from('afro_configuracion').select('*').eq('id', 1).single(),
+      const [prodData, catData, confData] = await Promise.all([
+        obtenerProductosMenu(),
+        obtenerCategorias(),
+        obtenerConfiguracion(),
       ]);
 
-      if (prodRes.data) setProductos(prodRes.data);
-      if (catRes.data) setCategorias(catRes.data);
-      if (confRes.data) setConfig(confRes.data);
+      if (prodData) setProductos(prodData);
+      if (catData) setCategorias(catData);
+      if (confData) setConfig(confData);
     } catch (err) {
       console.error('Error cargando el menú QR de CaféAfro:', err);
     } finally {
