@@ -123,6 +123,7 @@ export default function Admin() {
           whatsapp: confRes.whatsapp ?? '5350000000',
           tasa_usd: confRes.tasa_usd ?? 1,
           precio_domicilio: confRes.precio_domicilio ?? 0,
+          password_admin: confRes.password_admin ?? 'admin123',
         });
       }
     } catch (err) {
@@ -1008,6 +1009,22 @@ export default function Admin() {
                   onChange={(e) =>
                     setConfig((c) => ({ ...c, precio_domicilio: e.target.value }))
                   }
+                  className="w-full rounded-xl border border-[#dcccb8] px-3.5 py-2.5 text-sm outline-none focus:border-[#d4af37]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#4d3324]">
+                  Contraseña del Panel de Administración
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={config.password_admin || ''}
+                  onChange={(e) =>
+                    setConfig((c) => ({ ...c, password_admin: e.target.value }))
+                  }
+                  placeholder="admin123"
                   className="w-full rounded-xl border border-[#dcccb8] px-3.5 py-2.5 text-sm outline-none focus:border-[#d4af37]"
                 />
               </div>

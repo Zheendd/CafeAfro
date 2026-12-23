@@ -15,6 +15,7 @@ import {
   Phone,
   User,
   CheckCircle,
+  Settings,
 } from 'lucide-react';
 import {
   obtenerProductosDomicilio,
@@ -241,6 +242,14 @@ export default function Domicilio() {
             >
               <QrCode className="h-3.5 w-3.5 text-[#d4af37]" />
               Menú QR
+            </Link>
+
+            <Link
+              to="/admin"
+              className="flex items-center gap-1.5 rounded-xl bg-[#24130c] border border-[#3f271b] px-3.5 py-1.5 text-xs font-semibold text-[#f6efe6] transition hover:bg-[#341b12]"
+              title="Panel de Administración"
+            >
+              <Settings className="h-4 w-4 text-[#d4af37]" />
             </Link>
 
             <button

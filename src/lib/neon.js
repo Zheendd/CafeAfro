@@ -144,14 +144,16 @@ export async function guardarConfiguracion(config) {
   const whatsapp = (config.whatsapp || '5350000000').replace(/\D/g, '');
   const tasa_usd = Number(config.tasa_usd) || 1;
   const precio_domicilio = Number(config.precio_domicilio) || 0;
+  const password_admin = config.password_admin ? config.password_admin.trim() : 'admin123';
 
   await sql`
-    INSERT INTO afro_configuracion (id, whatsapp, tasa_usd, precio_domicilio)
-    VALUES (1, ${whatsapp}, ${tasa_usd}, ${precio_domicilio})
+    INSERT INTO afro_configuracion (id, whatsapp, tasa_usd, precio_domicilio, password_admin)
+    VALUES (1, ${whatsapp}, ${tasa_usd}, ${precio_domicilio}, ${password_admin})
     ON CONFLICT (id) DO UPDATE
     SET whatsapp = EXCLUDED.whatsapp,
         tasa_usd = EXCLUDED.tasa_usd,
-        precio_domicilio = EXCLUDED.precio_domicilio
+        precio_domicilio = EXCLUDED.precio_domicilio,
+        password_admin = EXCLUDED.password_admin
   `;
 }
 
